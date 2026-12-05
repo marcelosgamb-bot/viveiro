@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2A4130">
+<title>Nursery Daily Log</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nursery Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* VOICE: plain field tool, calm and sturdy, readable in sun
+   IDEA: the nursery's paper field log card, one entry per line
+   PICTURE: the form itself, top of screen, big touch targets
+   COLOUR and TYPE: nursery green #2A4130, beige #E2D3B7, white; system UI font
+   LAYOUT: tabs, one column form, then the list to send */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#141a16);--card:light-dark(#ffffff,#1f2722);--ink:light-dark(#1d241f,#eef0ea);--mut:light-dark(#5d665f,#a9b1aa);--g:#2A4130;--g2:light-dark(#2A4130,#8fb59a);--b:#E2D3B7;--line:light-dark(#ddd5c4,#33403a);--red:#b3261e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:12px max(4vw,14px) 0;padding-top:max(12px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:8px}
+header h1{font-size:19px;margin:0;flex:1;line-height:1.15}
+header small{display:block;font-weight:400;opacity:.8;font-size:13px}
+.lang{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:8px;padding:8px 10px;font:600 14px system-ui;min-height:40px}
+.lang.inst{background:var(--b);color:#2A4130;border-color:var(--b)}
+.tabs{display:flex;gap:4px;margin-top:10px}
+.tab{flex:1;background:transparent;color:#ffffffcc;border:0;border-bottom:3px solid transparent;font:700 15px system-ui;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{color:#fff;border-bottom-color:var(--b)}
+main{max-width:640px;margin:0 auto;padding:14px max(4vw,14px) 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 12px;color:var(--g2)}
+h3{font-size:15px;margin:14px 0 0;color:var(--g2)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px;color:var(--mut)}
+input,select,textarea{width:100%;font:16px system-ui;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #8fb59a;outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.inp{background:light-dark(#f3ecdd,#26302a);border-radius:12px;padding:4px 12px 12px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:12px;border:0;font:700 16px system-ui;cursor:pointer;background:var(--g);color:#fff;width:100%;margin-top:16px}
+.btn.alt{background:var(--b);color:#2A4130}
+.btn.ghost{background:transparent;color:var(--g2);border:1px solid var(--line)}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.list li:first-child{border-top:0}
+.t{font-weight:700}.s{font-size:14px;color:var(--mut)}
+.acts{display:flex;gap:6px}
+.icon{min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px system-ui;cursor:pointer}
+.icon.del{color:var(--red)}
+.empty{color:var(--mut);font-size:15px;margin:4px 0}
+.pill{display:inline-block;background:var(--b);color:#2A4130;border-radius:99px;padding:1px 9px;font-size:13px;font-weight:700;margin-left:6px}
+.msg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d241f;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+.msg.on{opacity:1}
+pre{white-space:pre;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:200px}
+.dlg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+.dlg.on{display:flex}
+.dlg .card{max-width:440px;width:100%;margin:0}
+.btns{display:flex;gap:8px;margin-top:14px}.btns .btn{margin:0}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.warn{background:#fbe9e7;color:#8a1c12;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.ct{display:grid;grid-template-columns:minmax(0,1fr) 86px 70px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ct.h{border-top:0;font-size:13px;font-weight:700;color:var(--mut);padding-bottom:0}
+.ct input{min-height:42px;padding:8px;text-align:right}
+.ct span{font-size:15px}
+.tot{position:sticky;bottom:0;background:var(--card);border-top:2px solid var(--g2);padding:10px 0 0;margin-top:8px;font-weight:700;display:flex;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 12px;min-height:44px}.chip input{width:20px;min-height:20px;height:20px;margin:0;accent-color:#2A4130}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.msg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1><span data-i="title">Registro diário do viveiro</span><small id="sub"></small></h1>
+  <button class="lang inst" id="inst" type="button" hidden data-i="inst">Instalar</button>
+  <button class="lang" id="lang" type="button">EN</button></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabA" aria-selected="true" data-i="tabA">Atividade</button>
+    <button class="tab" role="tab" id="tabC" aria-selected="false" data-i="tabC">Contagem</button>
+    <button class="tab" role="tab" id="tabP" aria-selected="false" data-i="tabP">Fotos</button>
+  </div>
+</header>
+<main>
+  <div class="warn" id="old" hidden></div>
+
+  <form class="card" id="f" autocomplete="off">
+    <h2 id="ftitle">Nova atividade</h2>
+    <div class="row">
+      <div><label for="date" data-i="date">Data</label><input type="date" id="date" required></div>
+      <div><label for="resp" data-i="resp">Responsável</label><select id="resp"></select></div>
+    </div>
+    <div id="otherWrap" hidden><label for="other" data-i="other">Nome do responsável</label><input id="other"></div>
+    <label for="act" data-i="act">Atividade</label><select id="act" required></select>
+    <label for="loc" data-i="loc">Local</label><select id="loc" required></select>
+    <label for="sp" data-i="sp">Espécie / lote (opcional)</label><select id="sp"></select>
+    <div class="row">
+      <div><label for="qty" data-i="qty">Quantidade</label><input id="qty" inputmode="decimal" placeholder="0"></div>
+      <div><label for="unit" data-i="unit">Unidade</label><select id="unit"></select></div>
+    </div>
+    <div class="inp" id="inpBox" hidden>
+      <h3 data-i="inpT">Insumo aplicado (aba Inputs)</h3>
+      <label for="prod" data-i="prod">Produto</label><input id="prod" list="prods" placeholder="NPK 20-05-20">
+      <datalist id="prods"><option value="NPK 20-05-20"><option value="NPK 14-14-14 (slow release)"></datalist>
+      <div class="row">
+        <div><label for="ptype" data-i="ptype">Tipo</label><select id="ptype"></select></div>
+        <div><label for="dose" data-i="dose">Dose</label><input id="dose" placeholder="2.5 g/L"></div>
+      </div>
+      <div class="row">
+        <div><label for="pamt" data-i="pamt">Quantidade de produto</label><input id="pamt" inputmode="decimal" placeholder="0"></div>
+        <div><label for="punit" data-i="punit">Unidade</label><select id="punit"></select></div>
+      </div>
+      <label data-i="ppe">EPI usado</label><div class="chips" id="ppe"></div>
+    </div>
+    <label for="notes" data-i="notes">Observações</label><textarea id="notes"></textarea>
+    <button class="btn" type="submit" id="save">Salvar</button>
+    <button class="btn ghost" type="button" id="cancel" hidden data-i="cancel">Cancelar edição</button>
+  </form>
+
+  <section class="card" id="cnt" hidden>
+    <h2 id="ctitle">Contagem por espécie</h2>
+    <div class="row">
+      <div><label for="cdate" data-i="date">Data</label><input type="date" id="cdate"></div>
+      <div><label for="cloc" data-i="loc">Local</label><select id="cloc"></select></div>
+    </div>
+    <label for="cresp" data-i="resp">Responsável</label><input id="cresp" list="people">
+    <datalist id="people"></datalist>
+    <label for="find" data-i="find">Buscar espécie</label><input id="find" type="search">
+    <div class="ct h"><span data-i="species">Espécie</span><span data-i="seedl">Mudas</span><span data-i="loss">Perdas</span></div>
+    <div id="clist"></div>
+    <div class="tot"><span id="cinfo"></span><span id="ctotal">0</span></div>
+    <label for="cnotes" data-i="notes">Observações</label><textarea id="cnotes"></textarea>
+    <button class="btn" type="button" id="csave">Salvar contagem</button>
+    <button class="btn ghost" type="button" id="ccancel" data-i="cdiscard">Limpar contagem</button>
+    <p class="note" data-i="cnote"></p>
+  </section>
+
+  <form class="card" id="ph" hidden autocomplete="off">
+    <h2 id="ptitle">Foto de ponto fixo</h2>
+    <div class="row">
+      <div><label for="pdate" data-i="date">Data</label><input type="date" id="pdate"></div>
+      <div><label for="presp" data-i="resp">Responsável</label><input id="presp" list="people"></div>
+    </div>
+    <label for="pplace" data-i="pplace">Parcela / pad</label><select id="pplace"></select>
+    <div id="pothW" hidden><label for="poth" data-i="poth">Nome do local</label><input id="poth"></div>
+    <div class="row">
+      <div><label for="ppt" data-i="ppt">Ponto fixo</label><input id="ppt" placeholder="PF1"></div>
+      <div><label for="pdir" data-i="pdir">Direção da foto</label><select id="pdir"></select></div>
+    </div>
+    <label for="pfile" data-i="pfile">Nº / nome da foto</label><input id="pfile" placeholder="IMG_1234">
+    <label for="pnotes" data-i="notes">Observações</label><textarea id="pnotes"></textarea>
+    <button class="btn" type="submit" id="psave">Salvar foto</button>
+    <button class="btn ghost" type="button" id="pcancel" hidden data-i="cancel">Cancelar edição</button>
+    <p class="note" data-i="pnote">Fotografe sempre do mesmo ponto e na mesma direção. Anote aqui o número da foto da câmera.</p>
+  </form>
+
+  <section class="card">
+    <h2><span data-i="pending">Para enviar</span><span class="pill" id="np">0</span></h2>
+    <ul class="list" id="pl"></ul>
+    <button class="btn alt" type="button" id="send" data-i="send">Enviar registros</button>
+  </section>
+
+  <section class="card">
+    <h2><span data-i="sent">Já enviados</span><span class="pill" id="ns">0</span></h2>
+    <ul class="list" id="sl"></ul>
+    <button class="btn ghost" type="button" id="clear" data-i="clear">Apagar enviados</button>
+  </section>
+  <p class="note" data-i="foot">Os registros ficam salvos neste celular, mesmo sem internet. Envie no fim do dia.</p>
+</main>
+
+<div class="dlg" id="dlg"><div class="card">
+  <h2 data-i="sendT">Enviar registros</h2>
+  <p class="s" data-i="sendD">Copie as tabelas e cole no WhatsApp ou e-mail. Depois marque como enviados.</p>
+  <pre id="out"></pre>
+  <div class="btns"><button class="btn" type="button" id="copy" data-i="copy">Copiar</button><button class="btn alt" type="button" id="share" data-i="share" hidden>Compartilhar</button></div>
+  <div class="btns"><button class="btn alt" type="button" id="txt" data-i="txt">Baixar arquivo .txt</button><button class="btn alt" type="button" id="shtxt" data-i="shtxt" hidden>Enviar arquivo .txt</button></div>
+  <div class="btns"><button class="btn ghost" type="button" id="mark" data-i="mark">Marcar como enviados</button><button class="btn ghost" type="button" id="close" data-i="close">Fechar</button></div>
+</div></div>
+
+<div class="dlg" id="ask"><div class="card">
+  <h2 id="askT"></h2>
+  <div class="btns"><button class="btn" type="button" id="yes" data-i="yes">Sim</button><button class="btn ghost" type="button" id="no" data-i="no">Não</button></div>
+</div></div>
+
+<div class="msg" id="msg"></div>
+
+<script>
+{
+const ACT=["Irrigation","Sowing","Transplanting","Fertilizing","Pest/disease control","Pruning / sprout removal","Monitoring","Seedling count","Transfer to hardening-off","Substrate production","Dispatch","Cleaning / maintenance","Other"];
+const ACT_PT=["Irrigação","Semeadura","Repicagem","Adubação","Controle de pragas/doenças","Poda / desbrota","Monitoramento","Contagem de mudas","Transferência p/ rustificação","Produção de substrato","Expedição","Limpeza / manutenção","Outro"];
+const LOC=["Nursery (indoor)","Hardening-off (outdoor)","Both","SandBeds","Storage room","Test plot","Field"];
+const LOC_PT=["Viveiro (interno)","Rustificação (externo)","Ambos","Canteiros de areia","Almoxarifado","Parcelas (test plot)","Campo"];
+const UNIT=["seedlings","trays","L","m³","kg","m²","hours","Seeds","Table","tubes","points","fruits"];
+const UNIT_PT=["mudas","bandejas","L","m³","kg","m²","horas","sementes","mesas","tubetes","pontos","frutos"];
+const PTYPE=["Fertilizer","Insecticide","Fungicide","Herbicide","Other"];
+const PTYPE_PT=["Adubo","Inseticida","Fungicida","Herbicida","Outro"];
+const PUNIT=["g","kg","mL","L"];
+const SP=["Angelin","Angico","Azedinho","Baginha","Baru","Bordão de velho","Canafistula","Capitão da mata","Cassia rosa","Cebola brava","Copaiba","Coração de negro","Crambe","Crotalaria","Cumaru","Embaúba branca","Fava atanã","Favão","Favinha","Fedegoso","Feijão de porco","Feijão guandu forrageiro","Frutão (abacatão)","Gameleira","Gameleira do baixo","Garapeira","Girassol","Ipê caraíba","Ipê roxo bola","Jacarandá","Jatobá","Kopi","Lime","Mamoninha","Mijoleiro","Mirindiba","Mucuna preta","Mulungu","Murici","Murici folha amarela","Mutamba","Mutambo","Nabo forrageiro","Orilinha","Paineira","Paricá","Pente de macaco","PinjaUdu","Pitomba","Pomarak","Saboneteiro","Saguaraji","Sp","Sumaúma","Tamboril","Tamboril da mata","Tatajuba","Tento carolina","Tento preto","Tento vermelho","Timbouva","Timburi","Trigo morisco","Urucum","Xixá","Xixá liso"];
+const PPE=["Gloves","Safety glasses","Mask / respirator","Boots","Coverall / apron","None"];
+const PPE_PT=["Luvas","Óculos de segurança","Máscara / respirador","Botas","Macacão / avental","Nenhum"];
+const PLACES=["T1","T2","T3","T4","T5","T6","P_FR_059","P_FR_060","P_FR_151","P_FR_219","P_FR_220","P_FR_221","P_FR_240","P_FR_242","P_FR_243","P_FR_276","P_FR_277","P_FR_281","P_FR_282","P_FR_286","P_FR_299","P_FR_300","Open","DD_125open","Old garbage pit"];
+const PLACES_PT=PLACES.map(p=>p==="Old garbage pit"?"Lixão antigo":p==="Open"?"Open (área aberta)":p);
+const DIR=["N","NE","E","SE","S","SW","W","NW"];
+const DIR_PT=["N","NE","L","SE","S","SO","O","NO"];
+const VER="v6";
+const PEOPLE=["José","Bryen","Marcelo","Marcelo+Bryen"];
+const INPUT_ACTS=["Fertilizing","Pest/disease control"];
+const T={pt:{title:"Registro diário do viveiro",tabA:"Atividade",tabC:"Contagem",tabP:"Fotos",inst:"Instalar",upd:"App atualizado para a versão nova",ppe:"EPI usado",needPpe:"Marque o EPI usado (ou Nenhum)",pplace:"Parcela / pad",poth:"Nome do local",ppt:"Ponto fixo",pdir:"Direção da foto",pfile:"Nº / nome da foto",ptitle:"Foto de ponto fixo",pedit:"Editar foto",psave:"Salvar foto",pupd:"Salvar alteração",pnote:"Fotografe sempre do mesmo ponto e na mesma direção. Anote aqui o número da foto da câmera.",pneed:"Preencha data, responsável, local e ponto fixo",psaved:"Foto registrada",photoOf:"Foto",new:"Nova atividade",edit:"Editar atividade",date:"Data",resp:"Responsável",other:"Nome do responsável",act:"Atividade",loc:"Local",sp:"Espécie / lote (opcional)",qty:"Quantidade",unit:"Unidade",notes:"Observações",inpT:"Insumo aplicado (aba Inputs)",prod:"Produto",ptype:"Tipo",dose:"Dose",pamt:"Quantidade de produto",punit:"Unidade",save:"Salvar",update:"Salvar alteração",cancel:"Cancelar edição",pending:"Para enviar",sent:"Já enviados",send:"Enviar registros",clear:"Apagar enviados",foot:"Os registros ficam salvos neste celular, mesmo sem internet. Envie no fim do dia. Versão "+VER,sendT:"Enviar registros",sendD:"Copie as tabelas e cole no WhatsApp ou e-mail. Depois marque como enviados.",copy:"Copiar",share:"Compartilhar",txt:"Baixar arquivo .txt",shtxt:"Enviar arquivo .txt",dl:"Arquivo salvo em Downloads",dlFail:"Este navegador não permitiu baixar o arquivo",mark:"Marcar como enviados",close:"Fechar",yes:"Sim",no:"Não",none:"Nenhum registro.",noneSp:"—",otherP:"Outro…",saved:"Registro salvo",copied:"Tabelas copiadas",copyFail:"Não foi possível copiar: selecione o texto e copie",marked:"Marcados como enviados",delQ:"Apagar este registro?",clearQ:"Apagar todos os registros já enviados?",need:"Preencha data, atividade, local e responsável",needInp:"Preencha produto e quantidade de produto",nothing:"Não há registros para enviar",sub:n=>n+" registro(s) para enviar",noStore:"Atenção: este navegador não está guardando os dados.",find:"Buscar espécie",species:"Espécie",seedl:"Mudas",loss:"Perdas",ctitle:"Contagem por espécie",cedit:"Editar contagem",csave:"Salvar contagem",cupd:"Salvar alteração da contagem",cdiscard:"Limpar contagem",cnote:"A contagem fica salva enquanto você digita. Só entram as espécies com número preenchido. Perdas = mudas mortas ou descartadas desde a última contagem.",cneed:"Preencha data, local, responsável e pelo menos uma espécie",cinfo:n=>n+" espécie(s)",csaved:"Contagem salva",cdiscQ:"Limpar todos os números desta contagem?",countOf:"Contagem",repeat:"Registro repetido com a data de hoje",old:n=>n+" registro(s) com mais de 2 dias sem envio. Envie assim que tiver sinal."},
+en:{title:"Nursery daily log",tabA:"Activity",tabC:"Count",tabP:"Photos",inst:"Install",upd:"App updated to the new version",ppe:"PPE used",needPpe:"Tick the PPE used (or None)",pplace:"Plot / pad",poth:"Place name",ppt:"Fixed point",pdir:"Photo direction",pfile:"Photo no. / name",ptitle:"Fixed-point photo",pedit:"Edit photo",psave:"Save photo",pupd:"Save changes",pnote:"Always shoot from the same point and in the same direction. Write the camera photo number here.",pneed:"Fill in date, responsible, place and fixed point",psaved:"Photo recorded",photoOf:"Photo",new:"New activity",edit:"Edit activity",date:"Date",resp:"Responsible",other:"Responsible name",act:"Activity",loc:"Location",sp:"Species / batch (optional)",qty:"Quantity",unit:"Unit",notes:"Notes",inpT:"Input applied (Inputs tab)",prod:"Product",ptype:"Type",dose:"Dose",pamt:"Product amount",punit:"Unit",save:"Save",update:"Save changes",cancel:"Cancel editing",pending:"To send",sent:"Already sent",send:"Send records",clear:"Delete sent",foot:"Records are saved on this phone, even without internet. Send them at the end of the day. Version "+VER,sendT:"Send records",sendD:"Copy the tables and paste them into WhatsApp or e-mail. Then mark as sent.",copy:"Copy",share:"Share",txt:"Download .txt file",shtxt:"Send .txt file",dl:"File saved to Downloads",dlFail:"This browser did not allow the download",mark:"Mark as sent",close:"Close",yes:"Yes",no:"No",none:"No records.",noneSp:"—",otherP:"Other…",saved:"Record saved",copied:"Tables copied",copyFail:"Could not copy: select the text and copy it",marked:"Marked as sent",delQ:"Delete this record?",clearQ:"Delete all records already sent?",need:"Fill in date, activity, location and responsible",needInp:"Fill in product and product amount",nothing:"No records to send",sub:n=>n+" record(s) to send",noStore:"Warning: this browser is not saving data.",find:"Search species",species:"Species",seedl:"Seedlings",loss:"Losses",ctitle:"Count by species",cedit:"Edit count",csave:"Save count",cupd:"Save count changes",cdiscard:"Clear count",cnote:"The count is kept while you type. Only species with a number are included. Losses = seedlings dead or discarded since the last count.",cneed:"Fill in date, location, responsible and at least one species",cinfo:n=>n+" species",csaved:"Count saved",cdiscQ:"Clear all numbers of this count?",countOf:"Count",repeat:"Record repeated with today's date",old:n=>n+" record(s) unsent for more than 2 days. Send them as soon as you have signal."}};
+const K="nurseryLog.v1",KL="nurseryLog.lang",KR="nurseryLog.resp",KD="nurseryLog.countDraft";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let store=true,recs=[],lang="pt",editing=null,cedit=null,pedit=null,draft={};
+function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){store=false;return d}}
+function keep(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){store=false}}
+recs=load(K,[]).map(r=>r.kind?r:{...r,kind:"log"});lang=load(KL,"pt");draft=load(KD,{});
+const tr=k=>T[lang][k];
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function br(iso){const [y,m,d]=iso.split("-");return d+"/"+m+"/"+y}
+const lab=(arr,pt,v)=>{const i=arr.indexOf(v);return lang==="pt"&&i>=0?pt[i]:v};
+const num=v=>String(v??"").replace(".",",");
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function opts(sel,vals,pt,blank){const cur=sel.value;sel.innerHTML=(blank!=null?`<option value="">${esc(blank)}</option>`:"")+vals.map((v,i)=>`<option value="${esc(v)}">${esc(pt&&lang==="pt"?pt[i]:v)}</option>`).join("");if(cur)sel.value=cur}
+function fill(){
+  opts($("act"),ACT,ACT_PT,"…");opts($("loc"),LOC,LOC_PT,"…");opts($("unit"),UNIT,UNIT_PT,"—");opts($("sp"),["All",...SP],null,tr("noneSp"));
+  opts($("ptype"),PTYPE,PTYPE_PT,null);opts($("punit"),PUNIT,null,null);opts($("cloc"),LOC.slice(0,2),LOC_PT.slice(0,2),"…");
+  const r=$("resp"),cur=r.value;r.innerHTML=`<option value="">…</option>`+PEOPLE.map(p=>`<option>${esc(p)}</option>`).join("")+`<option value="__other">${esc(tr("otherP"))}</option>`;r.value=cur||"";
+  opts($("pplace"),[...PLACES,"__other"],[...PLACES_PT,tr("otherP")],"…");$("pplace").querySelector('option[value="__other"]').textContent=tr("otherP");opts($("pdir"),DIR,DIR_PT,"—");
+  const pk=ppeGet();$("ppe").innerHTML=PPE.map((v,i)=>`<label class="chip"><input type="checkbox" value="${esc(v)}"${pk.includes(v)?" checked":""}>${esc(lang==="pt"?PPE_PT[i]:v)}</label>`).join("");
+  $("people").innerHTML=PEOPLE.map(p=>`<option value="${esc(p)}">`).join("");
+}
+function ppeGet(){return [...document.querySelectorAll("#ppe input:checked")].map(i=>i.value)}
+function ppeSet(a){document.querySelectorAll("#ppe input").forEach(i=>{i.checked=(a||[]).includes(i.value)})}
+function i18n(){document.documentElement.lang=lang==="pt"?"pt-BR":"en";document.querySelectorAll("[data-i]").forEach(e=>{const v=T[lang][e.dataset.i];if(typeof v==="string")e.textContent=v});
+  $("lang").textContent=lang==="pt"?"EN":"PT";$("ftitle").textContent=editing?tr("edit"):tr("new");$("save").textContent=editing?tr("update"):tr("save");
+  $("ctitle").textContent=cedit?tr("cedit"):tr("ctitle");$("csave").textContent=cedit?tr("cupd"):tr("csave");$("ptitle").textContent=pedit?tr("pedit"):tr("ptitle");$("psave").textContent=pedit?tr("pupd"):tr("psave");fill();render();renderCount()}
+function toast(t){const m=$("msg");m.textContent=t;m.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>m.classList.remove("on"),2400)}
+function ask(q){return new Promise(res=>{$("askT").textContent=q;$("ask").classList.add("on");const done=v=>{$("ask").classList.remove("on");$("yes").onclick=$("no").onclick=null;res(v)};$("yes").onclick=()=>done(true);$("no").onclick=()=>done(false)})}
+const cTotal=r=>r.items.reduce((a,i)=>a+(Number(i.n)||0),0);
+function line(r){
+  if(r.kind==="photo")return `<div><div class="t">${esc(tr("photoOf"))} · ${esc(lab(PLACES,PLACES_PT,r.place))} · ${esc(r.pt)}</div><div class="s">${esc(br(r.date))}${r.dir?" · "+esc(lab(DIR,DIR_PT,r.dir)):""}${r.file?" · "+esc(r.file):""} · ${esc(r.resp)}${r.notes?"<br>"+esc(r.notes):""}</div></div>`;
+  if(r.kind==="count")return `<div><div class="t">${esc(tr("countOf"))} · ${esc(lab(LOC,LOC_PT,r.loc))}</div><div class="s">${esc(br(r.date))} · ${r.items.length} ${esc(lang==="pt"?"espécies":"species")} · ${cTotal(r)} ${esc(lab(UNIT,UNIT_PT,"seedlings"))} · ${esc(r.resp)}${r.notes?"<br>"+esc(r.notes):""}</div></div>`;
+  const q=r.qty!==""?`${lang==="pt"?num(r.qty):r.qty} ${lab(UNIT,UNIT_PT,r.unit)}`:"";
+  const inp=r.inp?`<br>${[esc(r.inp.prod),esc(r.inp.dose),esc(lang==="pt"?num(r.inp.amt):r.inp.amt)+" "+esc(r.inp.unit)].filter(Boolean).join(" · ")}${r.inp.ppe&&r.inp.ppe.length?" · "+esc(tr("ppe"))+": "+esc(r.inp.ppe.map(v=>lab(PPE,PPE_PT,v)).join(", ")):""}`:"";
+  return `<div><div class="t">${esc(lab(ACT,ACT_PT,r.act))}${r.sp?" · "+esc(r.sp):""}</div><div class="s">${esc(br(r.date))} · ${esc(lab(LOC,LOC_PT,r.loc))}${q?" · "+esc(q):""} · ${esc(r.resp)}${inp}${r.notes?"<br>"+esc(r.notes):""}</div></div>`}
+const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.t-b.t;
+function render(){
+  const p=recs.filter(r=>!r.sent).sort(byDate),s=recs.filter(r=>r.sent).sort((a,b)=>b.t-a.t);
+  $("np").textContent=p.length;$("ns").textContent=s.length;$("sub").textContent=store?T[lang].sub(p.length):tr("noStore");
+  $("pl").innerHTML=p.length?p.map(r=>`<li>${line(r)}<div class="acts">${r.kind==="log"?`<button class="icon" type="button" data-r="${r.id}" aria-label="repeat" title="repeat">↻</button>`:""}<button class="icon" type="button" data-e="${r.id}" aria-label="edit">✎</button><button class="icon del" type="button" data-d="${r.id}" aria-label="delete">✕</button></div></li>`).join(""):`<li><p class="empty">${esc(tr("none"))}</p></li>`;
+  $("sl").innerHTML=s.length?s.slice(0,30).map(r=>`<li>${line(r)}<div class="acts">${r.kind==="log"?`<button class="icon" type="button" data-r="${r.id}" aria-label="repeat" title="repeat">↻</button>`:""}</div></li>`).join(""):`<li><p class="empty">${esc(tr("none"))}</p></li>`;
+  const lim=Date.now()-2*864e5,old=p.filter(r=>r.t<lim).length;$("old").hidden=!old;$("old").textContent=old?T[lang].old(old):"";
+}
+function toggleInp(){$("inpBox").hidden=!INPUT_ACTS.includes($("act").value);if($("act").value==="Fertilizing"&&!editing)$("ptype").value="Fertilizer"}
+function reset(){const kr=$("resp").value,ko=$("other").value;$("f").reset();ppeSet([]);$("date").value=today();$("resp").value=kr;$("other").value=ko;$("otherWrap").hidden=kr!=="__other";editing=null;$("cancel").hidden=true;toggleInp();i18n()}
+$("resp").addEventListener("change",()=>{$("otherWrap").hidden=$("resp").value!=="__other"});
+$("act").addEventListener("change",toggleInp);
+$("f").addEventListener("submit",e=>{e.preventDefault();
+  const resp=$("resp").value==="__other"?$("other").value.trim():$("resp").value;
+  const qty=$("qty").value.trim().replace(",",".");
+  if(!$("date").value||!$("act").value||!$("loc").value||!resp){toast(tr("need"));return}
+  if(qty!==""&&isNaN(Number(qty))){$("qty").focus();return}
+  let inp=null;
+  if(INPUT_ACTS.includes($("act").value)){const amt=$("pamt").value.trim().replace(",",".");
+    if(!$("prod").value.trim()||amt===""||isNaN(Number(amt))){toast(tr("needInp"));return}
+    const ppe=ppeGet();if($("act").value==="Pest/disease control"&&!ppe.length){toast(tr("needPpe"));return}
+    inp={prod:$("prod").value.trim(),type:$("ptype").value,dose:$("dose").value.trim(),amt,unit:$("punit").value,ppe}}
+  const data={date:$("date").value,act:$("act").value,sp:$("sp").value,loc:$("loc").value,qty,unit:$("unit").value,resp,notes:$("notes").value.trim(),inp};
+  if(editing){Object.assign(recs.find(r=>r.id===editing),data)}else{recs.push({id:newId(),kind:"log",t:Date.now(),sent:false,...data})}
+  keep(K,recs);keep(KR,{r:$("resp").value,o:$("other").value});toast(tr("saved"));reset();window.scrollTo({top:0,behavior:"smooth"});
+});
+$("cancel").addEventListener("click",reset);
+function tab(c){const w=c===true?"C":c?c:"A";$("tabA").setAttribute("aria-selected",w==="A");$("tabC").setAttribute("aria-selected",w==="C");$("tabP").setAttribute("aria-selected",w==="P");$("f").hidden=w!=="A";$("cnt").hidden=w!=="C";$("ph").hidden=w!=="P";window.scrollTo({top:0})}
+$("tabA").addEventListener("click",()=>tab(false));$("tabC").addEventListener("click",()=>tab(true));$("tabP").addEventListener("click",()=>tab("P"));
+async function listClick(e){const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.d){if(await ask(tr("delQ"))){recs=recs.filter(r=>r.id!==b.dataset.d);keep(K,recs);render()}return}
+  if(b.dataset.r){const r=recs.find(x=>x.id===b.dataset.r);recs.push({...JSON.parse(JSON.stringify(r)),id:newId(),t:Date.now(),sent:false,sentAt:undefined,date:today()});keep(K,recs);render();toast(tr("repeat"));return}
+  if(b.dataset.e){const r=recs.find(x=>x.id===b.dataset.e);
+    if(r.kind==="photo"){pedit=r.id;tab("P");$("pdate").value=r.date;$("presp").value=r.resp;if(PLACES.includes(r.place)){$("pplace").value=r.place;$("pothW").hidden=true}else{$("pplace").value="__other";$("poth").value=r.place;$("pothW").hidden=false}$("ppt").value=r.pt;$("pdir").value=r.dir||"";$("pfile").value=r.file||"";$("pnotes").value=r.notes||"";$("pcancel").hidden=false;$("ptitle").textContent=tr("pedit");$("psave").textContent=tr("pupd");return}
+    if(r.kind==="count"){cedit=r.id;draft={date:r.date,loc:r.loc,resp:r.resp,notes:r.notes,n:{},l:{}};r.items.forEach(i=>{draft.n[i.sp]=i.n;if(i.loss)draft.l[i.sp]=i.loss});keep(KD,draft);tab(true);i18n();return}
+    editing=r.id;tab(false);$("date").value=r.date;$("act").value=r.act;$("sp").value=r.sp;$("loc").value=r.loc;$("qty").value=r.qty;$("unit").value=r.unit;$("notes").value=r.notes;
+    if(PEOPLE.includes(r.resp)){$("resp").value=r.resp;$("otherWrap").hidden=true}else{$("resp").value="__other";$("other").value=r.resp;$("otherWrap").hidden=false}
+    toggleInp();if(r.inp){$("prod").value=r.inp.prod;$("ptype").value=r.inp.type;$("dose").value=r.inp.dose;$("pamt").value=r.inp.amt;$("punit").value=r.inp.unit;ppeSet(r.inp.ppe)}
+    $("cancel").hidden=false;$("ftitle").textContent=tr("edit");$("save").textContent=tr("update");window.scrollTo({top:0,behavior:"smooth"})}
+}
+$("pl").addEventListener("click",listClick);$("sl").addEventListener("click",listClick);
+/* count */
+function renderCount(){
+  if(!draft.date)draft.date=today();if(!draft.n)draft.n={};if(!draft.l)draft.l={};
+  $("cdate").value=draft.date;$("cloc").value=draft.loc||"";$("cresp").value=draft.resp||"";$("cnotes").value=draft.notes||"";
+  const q=$("find").value.trim().toLowerCase();
+  $("clist").innerHTML=SP.filter(s=>!q||s.toLowerCase().includes(q)).map(s=>`<div class="ct"><span>${esc(s)}</span><input inputmode="numeric" data-n="${esc(s)}" value="${esc(draft.n[s]??"")}" aria-label="${esc(s)} ${esc(tr("seedl"))}"><input inputmode="numeric" data-l="${esc(s)}" value="${esc(draft.l[s]??"")}" aria-label="${esc(s)} ${esc(tr("loss"))}"></div>`).join("");
+  totals()}
+function totals(){const ks=Object.keys(draft.n).filter(k=>draft.n[k]!==""&&!isNaN(Number(draft.n[k])));$("cinfo").textContent=T[lang].cinfo(ks.length);$("ctotal").textContent=ks.reduce((a,k)=>a+Number(draft.n[k]),0)}
+$("clist").addEventListener("input",e=>{const i=e.target;const v=i.value.replace(/\D/g,"");if(v!==i.value)i.value=v;if(i.dataset.n!=null){if(v==="")delete draft.n[i.dataset.n];else draft.n[i.dataset.n]=v}if(i.dataset.l!=null){if(v==="")delete draft.l[i.dataset.l];else draft.l[i.dataset.l]=v}keep(KD,draft);totals()});
+["cdate","cloc","cresp","cnotes"].forEach(id=>$(id).addEventListener("input",()=>{draft.date=$("cdate").value;draft.loc=$("cloc").value;draft.resp=$("cresp").value.trim();draft.notes=$("cnotes").value;keep(KD,draft)}));
+$("cloc").addEventListener("change",()=>{draft.loc=$("cloc").value;keep(KD,draft)});
+$("find").addEventListener("input",renderCount);
+$("csave").addEventListener("click",()=>{const items=SP.filter(s=>draft.n[s]!==undefined&&draft.n[s]!=="").map(s=>({sp:s,n:Number(draft.n[s]),loss:draft.l[s]?Number(draft.l[s]):""}));
+  if(!draft.date||!draft.loc||!draft.resp||!items.length){toast(tr("cneed"));return}
+  const data={date:draft.date,loc:draft.loc,resp:draft.resp,notes:(draft.notes||"").trim(),items};
+  if(cedit){Object.assign(recs.find(r=>r.id===cedit),data)}else{recs.push({id:newId(),kind:"count",t:Date.now(),sent:false,...data})}
+  keep(K,recs);draft={};cedit=null;keep(KD,draft);$("find").value="";toast(tr("csaved"));i18n();tab(false)});
+$("ccancel").addEventListener("click",async()=>{if(await ask(tr("cdiscQ"))){draft={};cedit=null;keep(KD,draft);$("find").value="";i18n()}});
+/* photos */
+function preset(){const keep=$("presp").value;$("ph").reset();$("pdate").value=today();$("presp").value=keep;$("pothW").hidden=true;pedit=null;$("pcancel").hidden=true;$("ptitle").textContent=tr("ptitle");$("psave").textContent=tr("psave")}
+$("pplace").addEventListener("change",()=>{$("pothW").hidden=$("pplace").value!=="__other"});
+$("ph").addEventListener("submit",e=>{e.preventDefault();
+  const place=$("pplace").value==="__other"?$("poth").value.trim():$("pplace").value,resp=$("presp").value.trim(),pt=$("ppt").value.trim();
+  if(!$("pdate").value||!resp||!place||!pt){toast(tr("pneed"));return}
+  const data={date:$("pdate").value,resp,place,pt,dir:$("pdir").value,file:$("pfile").value.trim(),notes:$("pnotes").value.trim()};
+  if(pedit){Object.assign(recs.find(r=>r.id===pedit),data)}else{recs.push({id:newId(),kind:"photo",t:Date.now(),sent:false,...data})}
+  keep(K,recs);toast(tr("psaved"));preset();render();window.scrollTo({top:0,behavior:"smooth"})});
+$("pcancel").addEventListener("click",preset);
+/* send */
+function tables(){const p=recs.filter(r=>!r.sent).sort(byDate),out=[];
+  const logs=[];p.forEach(r=>{if(r.kind==="photo")return;if(r.kind==="log")logs.push([br(r.date),r.act,r.sp,r.loc,num(r.qty),r.unit,r.resp,r.notes.replace(/\s+/g," ")]);else logs.push([br(r.date),"Seedling count","All",r.loc,String(cTotal(r)),"seedlings",r.resp,("Count by species ("+r.items.length+" species)"+(r.notes?" – "+r.notes:"")).replace(/\s+/g," ")])});
+  out.push("DAILY LOG",["Date","Activity","Species / Batch","Location","Quantity","Unit","Responsible","Notes"].join("\t"),...logs.map(x=>x.join("\t")));
+  const inps=p.filter(r=>r.kind==="log"&&r.inp);
+  if(inps.length)out.push("","INPUTS",["Date","Product","Type","Dose","Amount used","Unit","Location","Responsible","Notes","PPE"].join("\t"),...inps.map(r=>[br(r.date),r.inp.prod,r.inp.type,r.inp.dose,num(r.inp.amt),r.inp.unit,r.loc,r.resp,r.notes.replace(/\s+/g," "),(r.inp.ppe||[]).join(", ")].join("\t")));
+  const cs=p.filter(r=>r.kind==="count");
+  if(cs.length)out.push("","SEEDLING COUNT",["Date","Species / Batch","Location","No. of seedlings","Losses (seedlings)","Responsible","Notes"].join("\t"),...cs.flatMap(r=>r.items.map(i=>[br(r.date),i.sp,r.loc,i.n,i.loss,r.resp,""].join("\t"))));
+  const ps=p.filter(r=>r.kind==="photo");
+  if(ps.length)out.push("","PHOTO POINTS",["Date","Plot / Pad","Fixed point","Direction","Photo no. / name","Responsible","Notes"].join("\t"),...ps.map(r=>[br(r.date),r.place,r.pt,r.dir,r.file,r.resp,r.notes.replace(/\s+/g," ")].join("\t")));
+  if(!logs.length)out.splice(0,2);
+  return out.join("\n").replace(/^\n+/,"")}
+$("send").addEventListener("click",()=>{if(!recs.some(r=>!r.sent)){toast(tr("nothing"));return}$("out").textContent=tables();$("share").hidden=!navigator.share;try{$("shtxt").hidden=!(navigator.canShare&&navigator.canShare({files:[txtFile()]}))}catch(e){$("shtxt").hidden=true}$("dlg").classList.add("on")});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("out").textContent);toast(tr("copied"))}catch(e){const s=window.getSelection(),r=document.createRange();r.selectNodeContents($("out"));s.removeAllRanges();s.addRange(r);toast(tr("copyFail"))}});
+function fname(){const p=recs.filter(r=>!r.sent);const who=[...new Set(p.map(r=>r.resp))].join("_").replace(/[^A-Za-z0-9_+-]/g,"")||"team";return `nursery_log_${today()}_${who}.txt`}
+function txtFile(){return new File(["﻿"+$("out").textContent.replace(/\n/g,"\r\n")],fname(),{type:"text/plain"})}
+$("txt").addEventListener("click",()=>{try{const f=txtFile(),u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(tr("dl"))}catch(e){toast(tr("dlFail"))}});
+$("shtxt").addEventListener("click",async()=>{try{await navigator.share({files:[txtFile()],title:fname()})}catch(e){}});
+$("share").addEventListener("click",async()=>{try{await navigator.share({title:"Nursery Daily Log",text:$("out").textContent})}catch(e){}});
+$("mark").addEventListener("click",()=>{recs.forEach(r=>{if(!r.sent){r.sent=true;r.sentAt=Date.now()}});keep(K,recs);$("dlg").classList.remove("on");toast(tr("marked"));render()});
+$("close").addEventListener("click",()=>$("dlg").classList.remove("on"));
+$("clear").addEventListener("click",async()=>{if(!recs.some(r=>r.sent))return;if(await ask(tr("clearQ"))){recs=recs.filter(r=>!r.sent);keep(K,recs);render()}});
+$("lang").addEventListener("click",()=>{lang=lang==="pt"?"en":"pt";keep(KL,lang);i18n()});
+const rr=load(KR,null);
+fill();if(rr){$("resp").value=rr.r||"";$("other").value=rr.o||"";$("otherWrap").hidden=rr.r!=="__other"}
+$("date").value=today();$("pdate").value=today();i18n();toggleInp();
+/* PWA: install button, offline cache, keep data */
+let dp=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").hidden=false});
+$("inst").addEventListener("click",async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$("inst").hidden=true});
+window.addEventListener("appinstalled",()=>{$("inst").hidden=true;dp=null});
+try{
+  if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+    const had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast(tr("upd"))});
+    window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+  }
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(p=>{if(!p)return navigator.storage.persist()}).catch(()=>{})}
+}catch(e){}
+}
+</script>
+</body>
+</html>
